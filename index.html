@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GNW Choice Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, trustworthy cohort tool — clear odds, no hype.
+   IDEA: a departures board crossed with a ballot card: rank, see the crowd, find your travel crew.
+   PICTURE: the ballot itself up top; the demand heat grid (school × rank) as the central graphic.
+   COLOUR and TYPE: Yale blue #00356b ground band, white, coral #e4572e for oversubscribed; Source Serif 4 titles, Inter text.
+   LAYOUT: blue band with title + live stats, tab row, one working panel per tab; stacks under 600px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#111a24,#e8eef5);--mute:light-dark(#5a6573,#9fb0c2);--line:light-dark(#dfe5ec,#22344a);--card:light-dark(#f4f7fb,#102033);--yale:#00356b;--heat:light-dark(#00356b,#5b9bdc);--hot:#e4572e;--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:26px;margin-bottom:6px}h3{font-size:17px;margin:0 0 6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--yale);color:#fff;padding-bottom:0}
+header p{color:#cfe0f3;max-width:62ch;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:#ffffff30;margin-top:28px;border-top:1px solid #ffffff30}
+.stat{background:var(--yale);padding:14px 16px 18px 0}.stat b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Source Serif 4",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat span{font-size:13px;color:#cfe0f3}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px}
+nav a{flex:none;color:#cfe0f3;text-decoration:none;padding:12px 16px;font-weight:600;border-radius:10px 10px 0 0}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.note{font-size:13px;color:var(--mute)}.banner{background:var(--card);border-left:4px solid var(--hot);padding:10px 14px;border-radius:6px;margin-bottom:18px;font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,3vw,40px);align-items:start}
+.card{background:var(--card);border-radius:14px;padding:20px}
+.slot{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
+.slot i{font:700 22px/1 "Source Serif 4",serif;font-style:normal;color:var(--heat);text-align:center}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:180px;font-size:14px;line-height:1.5}
+:focus-visible{outline:3px solid var(--heat);outline-offset:2px}
+button{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--yale);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+label{font-weight:600;font-size:14px;display:block;margin:14px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.odds{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.track{height:12px;background:var(--line);border-radius:6px;overflow:hidden;position:relative}.track>div{height:100%;background:var(--heat);border-radius:6px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.heat td.c{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;border:2px solid var(--bg);border-radius:6px;width:62px}
+.sch b{display:block}.sch span{display:block;font-size:13px;color:var(--mute)}
+.press{position:relative;height:14px;background:var(--line);border-radius:7px;min-width:110px}.press div{height:100%;border-radius:7px}.press::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:2px solid var(--ink)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctrl{display:flex;flex-wrap:wrap;gap:18px;align-items:end;margin:16px 0 20px}.ctrl>div{width:auto}.ctrl input[type=number]{width:110px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;min-height:44px}.chk input{width:22px;min-height:22px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--line)}.pill.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.pill.hot{background:color-mix(in srgb,var(--hot) 20%,transparent);color:var(--hot)}
+.buddy{border-top:1px solid var(--line);padding:14px 0}.buddy:first-child{border-top:0}
+.legend{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}.legend i{width:26px;height:14px;border-radius:3px;display:inline-block}
+.scroll{overflow-x:auto}
+.mapgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:28px}
+#map{width:100%;display:block;background:color-mix(in srgb,var(--heat) 7%,transparent);border-radius:14px;aspect-ratio:960/444}
+#map .land{fill:light-dark(#d9e1ea,#1e3149)}#map text{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-linejoin:round;pointer-events:none}
+.pt{cursor:pointer}.pt circle{stroke:var(--bg);vector-effect:non-scaling-stroke;stroke-width:1.5px}.pt.sel circle,.pt:focus-visible circle{stroke:var(--ink);stroke-width:3px}.pt:focus{outline:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.seg button{min-height:44px;padding:0 14px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}.seg button[aria-pressed=true]{background:var(--yale);color:#fff;border-color:var(--yale)}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.ranks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0}.ranks div{text-align:center;border-radius:6px;padding:6px 0;font-size:13px}.ranks b{display:block;font-size:18px}
+@media(max-width:1000px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.heat td.c{width:auto;padding:6px 4px}.hide-s{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:no-preference){.track>div,.press div{transition:width .5s ease}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Global Network Week: where is everyone headed?</h1>
+<p>Rank your top 5 Global Network Week modules, see where demand is piling up, and tag up to two classmates you'd like to travel with. This is an unofficial tool run by classmates. The EMBA office makes the real assignments.</p>
+<div class="stats" id="stats"></div>
+<nav id="nav" aria-label="Sections"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="view"><p class="note">Loading…</p></div></main>
+<script src="config.js"></script>
+<script src="land.js"></script>
+<script>
+{
+const PROGRAMS=[
+["AIM","Asian Institute of Management","The Sustainability Roadmap: Leading Business and Systems Transformation","Manila, Philippines"],
+["EGADE","EGADE Business School, Tecnológico de Monterrey","Building and Leading Conscious Enterprises","Mexico City, Mexico (Santa Fe campus)"],
+["ESMT Berlin","ESMT Berlin","Leading Through Paradox: Managing Innovation's Hardest Trade-offs","Berlin, Germany"],
+["FGV EAESP","FGV Escola de Administração de Empresas de São Paulo","The Digital Financial System in Emerging Markets: Challenges and Opportunities","São Paulo, Brazil"],
+["FGV EAESP · Tapajós","FGV Escola de Administração de Empresas de São Paulo","Sustainable Leadership: The Rainforest Perspective - Tapajós Expedition","Tapajós River, Amazon, Brazil",-2.44,-54.71],
+["Fudan","Fudan University School of Management","Dynamic China: Innovating in a Global Economy","Shanghai, China"],
+["Berkeley Haas","Haas School of Business, University of California Berkeley","Humans and AI at Work","Berkeley, United States",37.87,-122.26],
+["Berkeley Haas · Global Teams","Haas School of Business, University of California Berkeley","Leading Global Teams","Berkeley, United States",37.87,-122.26,"Different dates: June 13–17"],
+["IE","IE Business School","Holistic Leadership: From Purpose to Impact","Madrid, Spain"],
+["IIM Bangalore","Indian Institute of Management Bangalore","Zen and Mind Training: Contemplative Leadership in the Indian Context","Bengaluru, India"],
+["IMD","IMD","Rewiring Leadership in the AI Era","Lausanne, Switzerland",46.52,6.63],
+["Kozminski","Kozminski University","The Silent Revolution: Hidden Champions Rising from Planned Economies to Innovation Leaders","Warsaw, Poland"],
+["NUS · Service","National University of Singapore Business School","Service Management","Singapore"],
+["NUS · Emerging Asia","National University of Singapore Business School","Winning Strategy for the Emerging Asia","Singapore"],
+["AUC Onsi Sawiris","Onsi Sawiris School of Business, The American University in Cairo","Entrepreneurship and Innovation in the MENA Region","Cairo, Egypt"],
+["PUC Chile","Pontificia Universidad Católica de Chile School of Business","Financial Investments in Emerging Countries: Latin America","Santiago, Chile"],
+["Oxford Saïd","Saïd Business School, University of Oxford","Real Estate/Real Assets","Oxford, United Kingdom",51.75,-1.26],
+["Seoul National","Seoul National University Business School","The Impact of Korean Culture in a Global Business Context","Seoul, South Korea"],
+["SSE Stockholm","Stockholm School of Economics","Nordic Entrepreneurship","Stockholm, Sweden"],
+["SSE Riga","Stockholm School of Economics","Creating Value in the Era of Digital Ecosystems and AI","Riga, Latvia",56.95,24.11],
+["Strathmore","Strathmore Business School","Understanding Business Opportunities and Investment in Africa","Nairobi, Kenya"],
+["UBC Sauder","UBC Sauder School of Business","The leadership paradox: Understanding the science and developing the art of leading others","Vancouver, Canada"],
+["UCD Smurfit","UCD Michael Smurfit Graduate Business School","Changemakers in Global Food & Agribusiness","Dublin, Ireland"],
+["UCT GSB","University of Cape Town Graduate School of Business","Sustainable Development in Africa","Cape Town, South Africa"],
+["U. of Ghana","University of Ghana Business School","Anti Money Laundering & Counterfeiting of Terrorist Financing in Africa","Accra, Ghana"],
+["UNSW","UNSW Business School","Crisis and Issues Leadership","Sydney, Australia"]];
+const CITIES=[["new haven",41.31,-72.93],["jouy",48.76,2.17],["paris",48.86,2.35],["madrid",40.42,-3.7],["barcelona",41.39,2.17],["berlin",52.52,13.4],["hong kong",22.32,114.17],["singapore",1.29,103.85],["sao paulo",-23.55,-46.63],["santiago",-33.45,-70.67],["nairobi",-1.29,36.82],["vancouver",49.26,-123.12],["istanbul",41.01,28.98],["cape town",-33.92,18.42],["johannesburg",-26.2,28.05],["pretoria",-25.75,28.19],["seoul",37.57,126.98],["tokyo",35.68,139.69],["kyoto",35.01,135.77],["osaka",34.69,135.5],["beijing",39.9,116.4],["shanghai",31.23,121.47],["shenzhen",22.54,114.06],["taipei",25.03,121.56],["bangalore",12.97,77.59],["bengaluru",12.97,77.59],["ahmedabad",23.02,72.57],["mumbai",19.08,72.88],["delhi",28.61,77.21],["hyderabad",17.39,78.49],["kolkata",22.57,88.36],["monterrey",25.67,-100.31],["mexico city",19.43,-99.13],["dublin",53.35,-6.26],["london",51.51,-0.13],["lagos",6.52,3.38],["accra",5.6,-0.19],["jakarta",-6.21,106.85],["depok",-6.4,106.82],["manila",14.6,120.98],["haifa",32.79,34.99],["tel aviv",32.09,34.78],["jerusalem",31.77,35.21],["ljubljana",46.06,14.51],["bogota",4.71,-74.07],["medellin",6.24,-75.58],["lima",-12.05,-77.04],["buenos aires",-34.6,-58.38],["rio de janeiro",-22.91,-43.17],["toronto",43.65,-79.38],["montreal",45.5,-73.57],["sydney",-33.87,151.21],["melbourne",-37.81,144.96],["auckland",-36.85,174.76],["warsaw",52.23,21.01],["prague",50.08,14.44],["vienna",48.21,16.37],["budapest",47.5,19.04],["zurich",47.37,8.54],["st. gallen",47.42,9.37],["geneva",46.2,6.14],["milan",45.46,9.19],["rome",41.9,12.5],["lisbon",38.72,-9.14],["amsterdam",52.37,4.9],["rotterdam",51.92,4.48],["brussels",50.85,4.35],["copenhagen",55.68,12.57],["stockholm",59.33,18.07],["oslo",59.91,10.75],["bergen",60.39,5.32],["helsinki",60.17,24.94],["kuala lumpur",3.14,101.69],["bangkok",13.76,100.5],["hanoi",21.03,105.85],["ho chi minh",10.82,106.63],["dhaka",23.81,90.41],["dubai",25.2,55.27],["abu dhabi",24.45,54.38],["doha",25.29,51.53],["cairo",30.04,31.24],["casablanca",33.57,-7.59],["kigali",-1.95,30.06],["addis ababa",8.98,38.76],["lagos",6.52,3.38]];
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const coord=s=>{if(Number.isFinite(s.lat)&&Number.isFinite(s.lon))return[s.lon,s.lat];const t=" "+norm(s.loc+" "+s.name).replace(/[^a-z. ]+/g," ")+" ";const c=CITIES.find(c=>t.includes(" "+c[0]+" "));return c?[c[2],c[1]]:null};
+const ee=(lon,lat)=>{const R=Math.PI/180,M=Math.sqrt(3)/2,l=Math.asin(M*Math.sin(lat*R)),l2=l*l,l6=l2*l2*l2,x=lon*R*Math.cos(l)/(M*(1.340264+3*-0.081106*l2+l6*(7*0.000893+9*0.003796*l2))),y=l*(1.340264-0.081106*l2+l6*(0.000893+0.003796*l2));return[LAND.tx+LAND.k*x,LAND.ty-LAND.k*y]};
+const VIEWS=[["world","World"],["europe","Europe",[-13,61],[42,35]],["asia","Asia & Oceania",[60,50],[180,-45]],["americas","Americas",[-128,56],[-32,-45]],["africa","Africa & Middle East",[-20,38],[60,-36]]];
+let mapView="world",selSchool=null,lastW=0;
+const slug=s=>String(s).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"s";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=x=>Math.round(x*100)+"%";
+const RANKS=["1st","2nd","3rd","4th","5th"];
+const pid=(n,m)=>slug(n).slice(0,24)+"--"+slug(m).slice(0,32);
+let CFG={schools:PROGRAMS.map(([n,f,m,l,la,lo,note])=>({id:pid(f,m),name:n,full:f,mod:m,loc:l,lat:la,lon:lo,note:note||"",seats:0})),roster:[],defaultSeats:0,sample:false};
+let RESP={},ME=null,MYPIN="",CODE="",ADMIN="",ADM=null,loaded=false,stale=false,gateMsg="",busy=false,lastSync=0;
+const CONF=window.GNW||{},configured=!!(CONF.url&&CONF.key);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const sstore={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+async function rpc(fn,args){
+  const h={"Content-Type":"application/json",apikey:CONF.key};if(!/^sb_publishable_/.test(CONF.key))h.Authorization="Bearer "+CONF.key;
+  const r=await fetch(CONF.url.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(args)});
+  if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+const ERR={bad_code:"The cohort code didn't work. Check it and try again.",unknown_name:"That name isn't on the roster.",pin_format:"Your PIN must be exactly 4 digits.",need_five:"Rank all 5 modules, or tick the limited-travel box if restrictions mean you can only rank fewer.",pick_count:"Rank between 1 and 5 modules.",bad_picks:"Something's off with your rankings. Reload the page and try again.",bad_buddies:"Travel buddies must be up to 2 different classmates, not yourself.",bad_pin:"That PIN doesn't match. After 10 wrong tries the ballot locks and the organizer has to reset it.",locked:"This ballot is locked after too many wrong PINs. Ask the organizer to reset it.",no_ballot:"There's no ballot under that name yet."};
+const errMsg=e=>ERR[e]||"Something went wrong. Try again in a moment.";
+const NET="Couldn't reach the database. Check your connection and try again.";
+let draft={name:"",picks:["","","","",""],buddies:["",""],limited:false},dirty=false,msg="";
+let confirmWd=false,remember=true,seatsUI=null,project=true,SIM=null,confirmDel=null;
+const view=document.getElementById("view");
+const school=id=>CFG.schools.find(s=>s.id===id);
+const autoSeats=()=>Math.max(1,Math.ceil(CFG.roster.length/Math.max(1,CFG.schools.length)*1.25));
+const defSeats=()=>seatsUI||CFG.defaultSeats||autoSeats();
+const seatsOf=s=>s.seats>0?s.seats:defSeats();
+const entries=()=>Object.entries(RESP).filter(([,r])=>r&&r.name&&Array.isArray(r.picks));
+const nameToUid=()=>{const m={};for(const [u,r] of entries())m[r.name]=u;return m};
+const mine=()=>ME?RESP[ME]:null;
+
+function simulate(){
+  const ids=new Set(CFG.schools.map(s=>s.id));
+  const real=entries().map(([uid,r])=>({uid,picks:r.picks.filter(p=>ids.has(p))})).filter(a=>a.picks.length);
+  if(!real.length)return null;
+  const fill=project?Math.max(0,CFG.roster.length-real.length):0,R=500;
+  const rank=new Map(real.map(a=>[a.uid,[0,0,0,0,0,0]])),fTot={},fGot={};
+  const n2u=nameToUid(),edges=[];
+  for(const [u,r] of entries())for(const b of r.buddies||[])if(n2u[b])edges.push([u,n2u[b]]);
+  const pair={};
+  for(let k=0;k<R;k++){
+    const ag=real.slice();for(let f=0;f<fill;f++)ag.push({uid:null,picks:real[Math.floor(Math.random()*real.length)].picks});
+    for(let i=ag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ag[i],ag[j]]=[ag[j],ag[i]]}
+    const left={};CFG.schools.forEach(s=>left[s.id]=seatsOf(s));const got={};
+    for(const a of ag){const x=a.picks.findIndex(p=>left[p]>0);if(x>=0)left[a.picks[x]]--;
+      const f0=a.picks[0];fTot[f0]=(fTot[f0]||0)+1;if(x===0)fGot[f0]=(fGot[f0]||0)+1;
+      if(a.uid){rank.get(a.uid)[x<0?5:x]++;got[a.uid]=x<0?null:a.picks[x]}}
+    for(const [a,b] of edges){const key=a+"|"+b;pair[key]=(pair[key]||0)+(got[a]&&got[a]===got[b]?1:0)}
+  }
+  const first={};real.forEach(a=>first[a.picks[0]]=(first[a.picks[0]]||0)+1);
+  const scale=(real.length+fill)/real.length;
+  return{R,rank,fTot,fGot,pair,n:real.length,fill,proj:id=>(first[id]||0)*scale};
+}
+let simT;const resim=()=>{clearTimeout(simT);simT=setTimeout(()=>{SIM=simulate();render()},60)};
+
+function stats(){
+  const n=entries().length,N=CFG.roster.length;let top=null,tp=0;
+  if(SIM)for(const s of CFG.schools){const p=SIM.proj(s.id)/seatsOf(s);if(p>tp){tp=p;top=s}}
+  let mutual=0;const n2u=nameToUid();
+  for(const [u,r] of entries())for(const b of r.buddies||[]){const v=RESP[n2u[b]];if(v&&(v.buddies||[]).includes(r.name)&&u<n2u[b])mutual++}
+  document.getElementById("stats").innerHTML=`<div class="stat"><b>${n} of ${N}</b><span>classmates have ranked</span></div>
+  <div class="stat"><b>${top?esc(top.name):"—"}</b><span>${top?`most popular: ${tp.toFixed(1)}× its seats as a 1st choice`:"most popular school"}</span></div>
+  <div class="stat"><b>${mutual}</b><span>mutual travel pairs</span></div>`;
+}
+const TABS=[["ballot","My ballot"],["demand","Demand heat map"],["buddies","Travel buddies"]];
+const tab=()=>{const h=location.hash.slice(1);return h==="organizer"||TABS.some(t=>t[0]===h)?h:"ballot"};
+function nav(){const t=tab(),list=CODE&&loaded?TABS.concat([["organizer","Organizer"]]):[];
+  document.getElementById("nav").innerHTML=list.map(([id,l])=>`<a href="#${id}"${id===t?' aria-current="page"':""}>${l}</a>`).join("")}
+
+function oddsBlock(uid){
+  if(!SIM||!SIM.rank.has(uid))return`<p class="note">Save your ballot to see your odds.</p>`;
+  const r=SIM.rank.get(uid),p=mine().picks;
+  return`<div class="odds">${p.map((id,i)=>`<div class="bar"><span>${RANKS[i]}: ${esc(school(id)?.name||"?")}</span><div class="track"><div style="width:${pct(r[i]/SIM.R)}"></div></div><b>${pct(r[i]/SIM.R)}</b></div>`).join("")}
+  <div class="bar"><span>None of my ${p.length===5?"5":"choices"}</span><div class="track"><div style="width:${pct(r[5]/SIM.R)};background:var(--hot)"></div></div><b>${pct(r[5]/SIM.R)}</b></div></div>
+  <p class="note">Estimated from ${SIM.R} simulated lotteries over ${SIM.n} submitted ballots${SIM.fill?`, with the ${SIM.fill} classmates who haven't ranked yet assumed to choose like those who have`:""}. Seat counts are assumptions (see the heat map tab).</p>`;
+}
+function ballot(){
+  const nm=draft.name,has=n=>!!RESP[n],locked=nm&&has(nm)&&ME!==nm;
+  const opt=(list,sel,used,lab)=>`<option value="">${lab}</option>`+list.map(o=>`<option value="${esc(o.v)}"${o.v===sel?" selected":""}${used.has(o.v)&&o.v!==sel?" disabled":""}>${esc(o.t)}</option>`).join("");
+  const ctry=s=>s.loc.replace(/\s*\(.*\)\s*$/,"").split(",").pop().trim();
+  const sch=CFG.schools.slice().sort((a,b)=>ctry(a).localeCompare(ctry(b))||a.name.localeCompare(b.name)).map(s=>({v:s.id,t:`${ctry(s)} - ${s.name.split(" · ")[0]}: ${s.mod}${s.note?" ("+s.note+")":""}`})),usedS=new Set(draft.picks.filter(Boolean));
+  const ppl=CFG.roster.filter(x=>x!==nm).map(x=>({v:x,t:x})),usedB=new Set(draft.buddies.filter(Boolean));
+  const who=`<label for="nm">I am</label><select id="nm" ${ME?"disabled":""}>${opt(CFG.roster.map(x=>({v:x,t:x+(has(x)&&x!==ME?" (submitted)":"")})),nm,new Set(),"Choose your name")}</select>
+  ${ME?`<p class="note" style="margin:6px 0 0">Signed in as ${esc(ME)}. <a href="#ballot" id="signout">Not you? Switch person</a></p>`:""}`;
+  const rem=`<label class="chk"><input type="checkbox" id="rem" ${remember?"checked":""}> Remember me on this device</label>`;
+  const status=`<span class="note" role="status">${esc(msg)}</span>`;
+  let body;
+  if(!nm)body=`<p class="note">Pick your name to start. If you've already submitted, you'll enter your PIN to change or withdraw your ballot.</p>${msg?`<div class="row">${status}</div>`:""}`;
+  else if(locked)body=`<div class="card" style="background:var(--bg);margin-top:14px"><h3>${esc(nm)} already has a ballot</h3><p class="note" style="margin:0 0 6px">Enter your PIN to view or change it. Forgot it? Ask the organizer to reset your ballot.</p>
+    <label for="pin">Your 4-digit PIN</label><input id="pin" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" style="max-width:160px">
+    ${rem}<div class="row"><button type="button" id="unlock" ${busy?"disabled":""}>Unlock my ballot</button>${status}</div></div>`;
+  else body=`${draft.picks.map((p,i)=>`<div class="slot"><i>${i+1}</i><select id="p${i}" data-p="${i}" aria-label="${RANKS[i]} choice">${opt(sch,p,usedS,RANKS[i]+" choice")}</select></div>`).join("")}
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="lim" ${draft.limited?"checked":""}> I have limited travel options due to passport or visa restrictions</label>
+  <p class="note" style="margin:0 0 4px">${draft.limited?"Rank as many as you can and leave the rest blank. The tool shows this flag only to the organizer.":"Tick this if you can't rank 5 modules. Then you can submit fewer."}</p>
+  <label>Travel buddies (up to 2)</label>
+  ${draft.buddies.map((b,i)=>`<div class="slot"><i>+</i><select id="b${i}" data-b="${i}" aria-label="Travel buddy ${i+1}">${opt(ppl,b,usedB,"Optional")}</select></div>`).join("")}
+  ${ME?"":`<label for="np1">Create a 4-digit PIN</label><p class="note" style="margin:0 0 6px">You'll need it to change or withdraw your ballot later. It also stops anyone else from changing it.</p>
+  <div class="row" style="margin-top:0"><input id="np1" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="PIN" aria-label="New PIN" style="max-width:140px"><input id="np2" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" placeholder="Repeat PIN" aria-label="Repeat PIN" style="max-width:140px"></div>${rem}`}
+  <div class="row"><button type="submit" ${busy?"disabled":""}>${ME?"Update my ballot":"Submit my ballot"}</button>${ME?`<button type="button" class="ghost" id="wd" ${busy?"disabled":""}>${confirmWd?"Yes, withdraw it":"Withdraw my ballot"}</button>`:""}${status}</div>`;
+  return`<div class="grid2"><form class="card" id="bf" autocomplete="off">
+  <h2>Rank your top 5 modules</h2><p class="note" style="margin:0">Your rankings and travel buddies are visible to everyone with the cohort code, so classmates can coordinate.</p>
+  ${who}${body}
+  </form><div class="card"><h2>My odds</h2>${mine()?oddsBlock(ME):`<p class="note">Submit or unlock your ballot to see how likely you are to land each of your choices.</p>`}</div></div>`;
+}
+function demand(){
+  const cnt={};CFG.schools.forEach(s=>cnt[s.id]=[0,0,0,0,0]);
+  for(const [,r] of entries())r.picks.forEach((p,i)=>{if(cnt[p]&&i<5)cnt[p][i]++});
+  const max=Math.max(1,...Object.values(cnt).flat()),score=id=>cnt[id].reduce((a,c,i)=>a+c*(5-i),0);
+  const rows=CFG.schools.slice().sort((a,b)=>score(b.id)-score(a.id)||a.name.localeCompare(b.name));
+  const cell=v=>{const a=Math.round(v/max*88);return`<td class="c" style="background:color-mix(in srgb,var(--heat) ${a}%,transparent);color:${a>50?"#fff":"inherit"}">${v||""}</td>`};
+  if(!school(selSchool))selSchool=rows[0]&&rows[0].id;
+  const off=CFG.schools.filter(s=>!coord(s));
+  return`<h2>Where demand is piling up</h2><p class="note" style="margin:0 0 4px">Bigger circles mean more classmates ranked that school, with higher ranks counting more (a 1st choice counts 5, a 5th counts 1). Coral means more people want it as their 1st choice than it's assumed to have seats. Tap a school for details.</p>
+  <div class="ctrl"><div><label for="seats">Assumed seats per school</label><input id="seats" type="number" min="1" max="200" value="${defSeats()}"></div>
+  <label class="chk"><input id="proj" type="checkbox" ${project?"checked":""}> Project to the full cohort (${CFG.roster.length})</label>
+  </div>
+  <div class="mapgrid"><div><div class="seg" role="group" aria-label="Map region">${VIEWS.map(v=>`<button type="button" data-view="${v[0]}" aria-pressed="${v[0]===mapView}">${v[1]}</button>`).join("")}</div>
+  <svg id="map" role="img" aria-label="World map of partner schools sized by demand"></svg>
+  <div class="legend" style="margin-top:10px"><span class="dot" style="background:color-mix(in srgb,var(--heat) 60%,transparent)"></span><span>Within seats</span><span class="dot" style="background:var(--hot)"></span><span>Oversubscribed (1st choices)</span><span class="dot" style="background:var(--mute);opacity:.5"></span><span>No rankings yet</span><span style="color:var(--ink)">◆</span><span>New Haven</span></div>
+  ${off.length?`<p class="note">Not on the map (location not recognised): ${esc(off.map(s=>s.name).join(", "))}. The organizer can add coordinates in Setup.</p>`:""}</div>
+  <div class="card" id="detail">${detail(selSchool,cnt)}</div></div>
+  <h3>By rank</h3><p class="note" style="margin:0 0 10px">Each cell counts classmates who ranked that school at that position. Darker means more people.</p>
+  <div class="scroll"><table class="heat"><thead><tr><th>Module</th>${RANKS.map(r=>`<th style="text-align:center">${r}</th>`).join("")}<th>1st-choice demand vs. seats</th><th class="num">If you rank it 1st</th></tr></thead><tbody>
+  ${rows.map(s=>{const pr=SIM?SIM.proj(s.id):0,seats=seatsOf(s),ratio=pr/seats,t=SIM&&SIM.fTot[s.id];
+    return`<tr><td class="sch"><b>${esc(s.name)}</b><span>${esc(s.mod)}</span><span>${esc(s.loc)} · ${seats} seat${seats===1?"":"s"}${s.seats>0?"":" (assumed)"}</span></td>${cnt[s.id].map(cell).join("")}
+    <td><div class="press" title="${ratio.toFixed(2)}× seats"><div style="width:${Math.min(100,ratio*50)}%;background:${ratio>1?"var(--hot)":"var(--heat)"}"></div></div><span class="note">${pr?ratio.toFixed(1)+"× seats":"no 1st-choice demand yet"}</span></td>
+    <td class="num">${t?`<span class="pill ${SIM.fGot[s.id]/t>=.8?"ok":SIM.fGot[s.id]/t<.5?"hot":""}">${pct((SIM.fGot[s.id]||0)/t)}</span>`:"—"}</td></tr>`}).join("")}
+  </tbody></table></div>
+  <p class="note">Seat counts aren't published, so every school is assumed to have the same number of seats: cohort size ÷ number of schools, plus 25% slack (${autoSeats()} here). Change the number above to test tighter or looser scenarios. The line on each demand bar marks 1.0×, meaning 1st-choice demand equals the seats. Past it (coral), some people who rank that school 1st won't get it. "If you rank it 1st" is the share of simulated lotteries where a 1st-choice ranker got that school. The office's matching rules aren't public either, so treat these figures as directional, not as predictions.</p>
+`;
+}
+function detail(id,cnt){const s=school(id);if(!s)return`<p class="note">No schools yet.</p>`;
+  const c=cnt[id],mx=Math.max(1,...c),pr=SIM?SIM.proj(id):0,ratio=pr/seatsOf(s),t=SIM&&SIM.fTot[id];
+  const who=entries().filter(([,r])=>r.picks.includes(id)).sort((a,b)=>a[1].picks.indexOf(id)-b[1].picks.indexOf(id));
+  return`<h2>${esc(s.name)}</h2><p style="margin:4px 0 2px;font-weight:600">${esc(s.mod)}</p><p class="note" style="margin:0">${esc(s.full)} · ${esc(s.loc)}${s.note?` · <b style="color:var(--hot)">${esc(s.note)}</b>`:""}</p>
+  <div class="ranks">${c.map((v,i)=>{const a=Math.round(v/mx*80);return`<div style="background:color-mix(in srgb,var(--heat) ${a}%,var(--line));color:${a>50?"#fff":"inherit"}"><b>${v}</b>${RANKS[i]}</div>`}).join("")}</div>
+  <p style="margin:6px 0">${pr?`1st-choice demand is <b style="color:${ratio>1?"var(--hot)":"inherit"}">${ratio.toFixed(1)}× the assumed seats</b>.`:"Nobody has ranked it 1st yet."}${t?` Someone who ranks it 1st gets it in <b>${pct((SIM.fGot[id]||0)/t)}</b> of simulated lotteries.`:""}</p>
+  <h3 style="margin-top:14px">Interested (${who.length})</h3><p style="margin:0">${who.length?who.map(([,r])=>`${esc(r.name)} <span class="note">(${RANKS[r.picks.indexOf(id)]})</span>`).join(", "):`<span class="note">No one yet.</span>`}</p>`}
+function drawMap(){
+  const svg=document.getElementById("map");if(!svg||!window.LAND)return;
+  const W=svg.clientWidth||960;if(W===lastW)return;lastW=W;
+  const v=VIEWS.find(x=>x[0]===mapView);let vb=[0,0,960,LAND.h];
+  if(v[2]){const a=ee(...v[2]),b=ee(...v[3]);vb=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])]}
+  svg.setAttribute("viewBox",vb.map(n=>n.toFixed(1)).join(" "));svg.style.aspectRatio=vb[2].toFixed(1)+"/"+vb[3].toFixed(1);
+  const u=vb[2]/W,fs=(W<520?11:13)*u;
+  const cnt={};CFG.schools.forEach(s=>cnt[s.id]=0);for(const [,r] of entries())r.picks.forEach((p,i)=>{if(p in cnt)cnt[p]+=5-i});
+  const mx=Math.max(1,...Object.values(cnt));
+  const pts=CFG.schools.map(s=>{const c=coord(s);if(!c)return null;const [x,y]=ee(...c),pr=SIM?SIM.proj(s.id):0,ratio=pr/seatsOf(s);
+    return{s,x,y,sc:cnt[s.id],ratio,r:(cnt[s.id]?6+16*Math.sqrt(cnt[s.id]/mx):4.5)*u}}).filter(Boolean).sort((a,b)=>b.sc-a.sc);
+  const fill=p=>!p.sc?"var(--mute)":p.ratio>1?"var(--hot)":`color-mix(in srgb,var(--heat) ${Math.round(45+40*Math.min(1,p.ratio))}%,transparent)`;
+  const pos={};pts.forEach(p=>{const k=Math.round(p.x)+","+Math.round(p.y),n=pos[k]=(pos[k]||0)+1;if(n>1){p.x+=(n%2?-1:1)*Math.ceil((n-1)/2)*12*u;p.y-=5*u}});
+  const home=ee(-72.93,41.31),boxes=[],hit=(b)=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  pts.forEach(p=>boxes.push([p.x-p.r,p.y-p.r,p.x+p.r,p.y+p.r]));
+  const labels=[],place=(x,y,r,txt,bold)=>{const w=txt.length*fs*.56,h=fs*1.1;
+    for(const [lx,ly,an] of [[x+r+3*u,y+fs*.35,"start"],[x-r-3*u,y+fs*.35,"end"],[x,y-r-4*u,"middle"],[x,y+r+fs,"middle"]]){
+      const x0=an==="start"?lx:an==="end"?lx-w:lx-w/2,b=[x0,ly-h*.8,x0+w,ly+h*.2];
+      if(b[0]<vb[0]||b[2]>vb[0]+vb[2]||b[1]<vb[1]||b[3]>vb[1]+vb[3])continue;
+      const own=boxes.findIndex(o=>Math.abs(o[0]+r-x)<1e-6&&Math.abs(o[1]+r-y)<1e-6);const saved=own>=0?boxes.splice(own,1)[0]:null;
+      const ok=!hit(b);if(saved)boxes.splice(own,0,saved);
+      if(ok){boxes.push(b);labels.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${an}" font-size="${fs.toFixed(2)}" stroke-width="${(3*u).toFixed(2)}" font-weight="${bold?600:400}">${esc(txt)}</text>`);return}}};
+  const short=n=>n.length>22?n.replace(/ (Business School|School of Business|Graduate School of Business|University|School of Management)$/,"").slice(0,24):n;
+  place(home[0],home[1],5*u,"New Haven",true);
+  pts.forEach(p=>place(p.x,p.y,p.r,short(p.s.name),p.s.id===selSchool));
+  svg.innerHTML=`<path class="land" d="${LAND.d}"/><path d="M${home[0]},${home[1]-6*u}l${6*u},${6*u}l${-6*u},${6*u}l${-6*u},${-6*u}z" fill="var(--ink)"/>`+
+   pts.map(p=>`<g class="pt${p.s.id===selSchool?" sel":""}" data-s="${esc(p.s.id)}" tabindex="0" role="button" aria-label="${esc(p.s.name)}: ${esc(p.s.mod)}, demand score ${p.sc}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(2)}" fill="${fill(p)}" fill-opacity="${p.sc?.9:.45}"/></g>`).join("")+labels.join("");
+}
+const mapRO=new ResizeObserver(()=>drawMap());
+function buddies(){
+  const me=mine();if(!me)return`<div class="card"><h2>Travel buddies</h2><p>Submit your ballot first. You can tag up to two classmates there.</p><a href="#ballot">Go to my ballot</a></div>`;
+  const n2u=nameToUid(),tagged=entries().filter(([u,r])=>u!==ME&&(r.buddies||[]).includes(me.name)).map(([,r])=>r.name);
+  const card=b=>{const u=n2u[b],r=u&&RESP[u];
+    if(!r)return`<div class="buddy"><h3>${esc(b)} <span class="pill">hasn't submitted</span></h3><p class="note">Nudge them to rank so you can compare.</p></div>`;
+    const mutual=(r.buddies||[]).includes(me.name),shared=me.picks.filter(p=>r.picks.includes(p));
+    const together=SIM&&SIM.pair[ME+"|"+u]!=null?SIM.pair[ME+"|"+u]/SIM.R:null;
+    return`<div class="buddy"><h3>${esc(b)} <span class="pill ${mutual?"ok":""}">${mutual?"tagged you back":"hasn't tagged you"}</span></h3>
+    <p style="margin:4px 0">${shared.length?`Shared schools: ${shared.map(p=>`<b>${esc(school(p)?.name)}</b> (you ${RANKS[me.picks.indexOf(p)]}, them ${RANKS[r.picks.indexOf(p)]})`).join(", ")}`:"No schools in common in your top 5s yet."}</p>
+    ${together!=null?`<p class="note" style="margin:0">Chance you land at the same school: <b>${pct(together)}</b>, assuming the office matches people independently.</p>`:""}</div>`};
+  const pool=[me.name,...(me.buddies||[])].map(x=>RESP[n2u[x]]).filter(Boolean);
+  const common=CFG.schools.map(s=>({s,n:pool.filter(r=>r.picks.includes(s.id)).length,sc:pool.reduce((a,r)=>a+(r.picks.includes(s.id)?5-r.picks.indexOf(s.id):0),0)})).filter(x=>x.n>1).sort((a,b)=>b.n-a.n||b.sc-a.sc).slice(0,4);
+  return`<div class="grid2"><div class="card"><h2>Your crew</h2>${(me.buddies||[]).length?me.buddies.map(card).join(""):`<p>You haven't tagged anyone. <a href="#ballot">Add up to two buddies</a>.</p>`}</div>
+  <div><div class="card"><h3>Who tagged you</h3><p style="margin:0">${tagged.length?esc(tagged.join(", ")):"Nobody yet."}</p></div>
+  <div class="card" style="margin-top:16px"><h3>Best overlap for your group</h3>${common.length?common.map(x=>`<p style="margin:6px 0"><b>${esc(x.s.name)}</b>: on ${x.n} of ${pool.length} ballots</p>`).join(""):`<p class="note" style="margin:0">Overlap appears once your buddies have submitted.</p>`}
+  <p class="note">Tip: to raise your odds of travelling together, agree on one or two schools you'll all rank highly. Then check the heat map to avoid schools that are clearly oversubscribed.</p></div></div></div>`;
+}
+function organizer(){
+  if(!ADM)return`<form class="card" id="af" style="max-width:520px"><h2>Organizer</h2><p class="note">For the organizer only: review ballots, see limited-travel flags and reset locked ballots.</p>
+  <label for="acode">Organizer code</label><input id="acode" type="password" autocomplete="off"><div class="row"><button type="submit" ${busy?"disabled":""}>Open</button><span class="note" role="status">${esc(msg)}</span></div></form>`;
+  const list=ADM.ballots||[];
+  return`<div class="card"><h2>Submitted ballots (${list.length} of ${CFG.roster.length})</h2>
+  <p class="note">Removing a ballot also clears that person's PIN, so they can submit again with a new one. Use it for a wrong name, a forgotten PIN or a locked ballot.</p>
+  ${list.map(r=>`<div class="row" style="margin-top:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><span>${esc(r.name)}${r.limited?` <span class="pill">limited travel · ${(r.picks||[]).length} ranked</span>`:""}${r.locked?` <span class="pill hot">locked: too many wrong PINs</span>`:""}</span><button class="ghost" data-del="${esc(r.name)}">${confirmDel===r.name?"Confirm remove":"Remove"}</button></div>`).join("")||`<p class="note">None yet.</p>`}
+  <div class="row"><button type="button" class="ghost" id="aout">Close organizer view</button><span class="note" role="status">${esc(msg)}</span></div></div>`;
+}
+function gate(){
+  if(!configured)return`<div class="card" style="max-width:560px"><h2>Almost ready</h2><p>This site isn't connected to its database yet. The organizer needs to add the database address to <code>config.js</code>.</p></div>`;
+  return`<form class="card" id="gf" style="max-width:520px"><h2>Enter the cohort code</h2><p class="note" style="margin:0 0 6px">Ask the organizer if you don't have it. It isn't case-sensitive.</p>
+  <label for="code">Cohort code</label><input id="code" type="password" autocomplete="off" value="">
+  <div class="row"><button type="submit" ${busy?"disabled":""}>Continue</button><span class="note" role="status">${esc(gateMsg)}</span></div></form>`;
+}
+function render(){
+  stats();nav();
+  if(!configured||!CODE){view.innerHTML=gate();return}
+  if(!loaded){view.innerHTML=`<p class="note">${stale?esc(NET)+' <button type="button" class="ghost" id="retry">Try again</button>':"Loading results…"}</p>`;return}
+  const t=tab(),f=document.activeElement&&document.activeElement.id;
+  view.innerHTML=t==="demand"?demand():t==="buddies"?buddies():t==="organizer"?organizer():ballot();
+  if(f&&document.getElementById(f)&&!/^(pin|np1|np2|acode|code)$/.test(f))document.getElementById(f).focus();
+  mapRO.disconnect();lastW=0;const m=document.getElementById("map");if(m){mapRO.observe(m);drawMap()}
+}
+const blank=()=>({name:"",picks:["","","","",""],buddies:["",""],limited:false});
+const fromBallot=b=>({name:b.name,picks:[0,1,2,3,4].map(i=>(b.picks||[])[i]||""),buddies:[0,1].map(i=>(b.buddies||[])[i]||""),limited:!!b.limited});
+function signIn(name,pin){ME=name;MYPIN=pin;store.set("gnw.me",remember?JSON.stringify({name,pin}):null)}
+function signOut(){ME=null;MYPIN="";store.set("gnw.me",null);draft=blank();dirty=false;confirmWd=false}
+async function load(){
+  if(!configured||!CODE)return render();
+  try{const r=await rpc("gnw_state",{p_code:CODE});
+    if(r.error){CODE="";store.set("gnw.code",null);loaded=false;gateMsg=errMsg(r.error);return render()}
+    CFG.roster=(r.roster||[]).map(String);RESP={};
+    for(const b of r.ballots||[]){const n=String(b.name);RESP[n]={name:n,picks:(b.picks||[]).map(String).slice(0,5),buddies:(b.buddies||[]).map(String).slice(0,2),limited:false}}
+    if(ME&&RESP[ME])RESP[ME].limited=draft.limited;
+    if(ME&&!RESP[ME])signOut();
+    loaded=true;stale=false;lastSync=Date.now();resim();
+  }catch(e){stale=true;render()}
+}
+view.addEventListener("change",e=>{const el=e.target;confirmWd=false;
+  if(el.id==="nm"){draft=blank();draft.name=el.value;msg="";dirty=true;render()}
+  else if(el.dataset.p!=null){draft.picks[+el.dataset.p]=el.value;dirty=true;render()}
+  else if(el.dataset.b!=null){draft.buddies[+el.dataset.b]=el.value;dirty=true;render()}
+  else if(el.id==="lim"){draft.limited=el.checked;dirty=true;render()}
+  else if(el.id==="rem"){remember=el.checked;if(!remember)store.set("gnw.me",null);else if(ME)store.set("gnw.me",JSON.stringify({name:ME,pin:MYPIN}))}
+  else if(el.id==="seats"){const v=parseInt(el.value,10);seatsUI=v>0?Math.min(v,200):null;resim()}
+  else if(el.id==="proj"){project=el.checked;resim()}
+});
+const pickSchool=g=>{selSchool=g.dataset.s;render();const n=document.querySelector(`.pt[data-s="${CSS.escape(selSchool)}"]`);if(n)n.focus({preventScroll:true})};
+view.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".pt");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pickSchool(g)}
+  if(e.target.id==="pin"&&e.key==="Enter"){e.preventDefault();unlock()}});
+async function unlock(){const pin=(document.getElementById("pin")||{}).value||"";
+  if(!/^\d{4}$/.test(pin)){msg=ERR.pin_format;return render()}
+  busy=true;msg="Checking…";render();
+  try{const r=await rpc("gnw_my_ballot",{p_code:CODE,p_name:draft.name,p_pin:pin});
+    if(r.error){msg=errMsg(r.error);if(r.error==="bad_code"){CODE="";store.set("gnw.code",null)}}
+    else{signIn(r.name,pin);draft=fromBallot(r);if(RESP[ME])RESP[ME].limited=draft.limited;dirty=false;msg="Unlocked. Make your changes below."}
+  }catch(e){msg=NET}
+  busy=false;resim();render()}
+view.addEventListener("click",async e=>{const g=e.target.closest(".pt");if(g)return pickSchool(g);const vw=e.target.closest("[data-view]");if(vw){mapView=vw.dataset.view;return render()}
+  if(e.target.closest("#retry")){stale=false;render();return load()}
+  if(e.target.closest("#signout")){e.preventDefault();signOut();msg="";return render()}
+  if(e.target.closest("#unlock")){e.preventDefault();return unlock()}
+  if(e.target.closest("#aout")){ADMIN="";ADM=null;sstore.set("gnw.admin",null);msg="";return render()}
+  if(e.target.closest("#wd")){e.preventDefault();
+    if(!confirmWd){confirmWd=true;msg="Click again to withdraw. Your rankings and buddy tags will be removed.";return render()}
+    confirmWd=false;busy=true;msg="Withdrawing…";render();
+    try{const r=await rpc("gnw_withdraw",{p_code:CODE,p_name:ME,p_pin:MYPIN});
+      if(r.error)msg=errMsg(r.error);else{signOut();msg="Your ballot was withdrawn. You can submit a new one any time.";await load()}}
+    catch(err){msg=NET}
+    busy=false;return render()}
+  const b=e.target.closest("[data-del]");if(!b)return;e.preventDefault();
+  const n=b.dataset.del;if(confirmDel!==n){confirmDel=n;return render()}
+  confirmDel=null;busy=true;msg="Removing…";render();
+  try{const r=await rpc("gnw_admin_remove",{p_admin:ADMIN,p_name:n});if(r.error){msg=errMsg(r.error)}else{msg="Removed "+n+".";if(n===ME)signOut();await loadAdmin();await load()}}catch(err){msg=NET}
+  busy=false;render()});
+async function loadAdmin(){const r=await rpc("gnw_admin_state",{p_admin:ADMIN});if(r.error){ADMIN="";ADM=null;sstore.set("gnw.admin",null);throw new Error(r.error)}ADM=r}
+view.addEventListener("submit",async e=>{e.preventDefault();
+  if(e.target.id==="gf"){const c=document.getElementById("code").value.trim();if(!c){gateMsg="Enter the cohort code.";return render()}
+    busy=true;gateMsg="Checking…";render();
+    try{const r=await rpc("gnw_state",{p_code:c});if(r.error){gateMsg=errMsg(r.error)}else{CODE=c;store.set("gnw.code",c);gateMsg="";await restoreMe();await load()}}catch(err){gateMsg=NET}
+    busy=false;return render()}
+  if(e.target.id==="af"){const c=document.getElementById("acode").value.trim();busy=true;msg="Checking…";render();
+    try{ADMIN=c;await loadAdmin();sstore.set("gnw.admin",c);msg=""}catch(err){msg=err.message==="bad_code"?"That organizer code didn't work.":NET}
+    busy=false;return render()}
+  if(e.target.id!=="bf")return;
+  if(draft.name&&RESP[draft.name]&&ME!==draft.name)return unlock();
+  const picks=draft.picks.filter(Boolean);
+  if(!draft.name){msg="Choose your name first.";return render()}
+  if(!picks.length){msg="Rank at least one module.";return render()}
+  if(picks.length<5&&!draft.limited){msg=ERR.need_five;return render()}
+  let pin=MYPIN;
+  if(!ME){const a=document.getElementById("np1").value,b=document.getElementById("np2").value;
+    if(!/^\d{4}$/.test(a)){msg="Create a 4-digit PIN (numbers only).";return render()}
+    if(a!==b){msg="The two PINs don't match.";return render()}pin=a}
+  busy=true;msg="Saving…";render();
+  try{const r=await rpc("gnw_submit",{p_code:CODE,p_name:draft.name,p_pin:pin,p_picks:picks,p_buddies:draft.buddies.filter(Boolean),p_limited:!!draft.limited});
+    if(r.error){msg=errMsg(r.error);if(r.error==="bad_pin"&&!ME)msg="Someone already submitted under this name. If it's you, enter your PIN to unlock it."}
+    else{signIn(draft.name,pin);dirty=false;msg=r.created?"Submitted. Remember your PIN; you'll need it to make changes.":"Saved. Your odds update below.";await load();if(RESP[ME])RESP[ME].limited=draft.limited}
+  }catch(err){msg=NET}
+  busy=false;render();
+});
+async function restoreMe(){let m=null;try{m=JSON.parse(store.get("gnw.me")||"null")}catch(e){}
+  if(!m||!m.name||!m.pin)return;
+  try{const r=await rpc("gnw_my_ballot",{p_code:CODE,p_name:m.name,p_pin:m.pin});if(r.ok){ME=r.name;MYPIN=m.pin;draft=fromBallot(r)}else store.set("gnw.me",null)}catch(e){}}
+window.addEventListener("hashchange",async()=>{msg="";confirmDel=null;render();
+  if(tab()==="organizer"&&ADMIN&&!ADM){try{await loadAdmin()}catch(e){}render()}});
+setInterval(()=>{if(CODE&&loaded&&document.visibilityState==="visible"&&!busy&&Date.now()-lastSync>25000)load()},5000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CODE&&Date.now()-lastSync>10000)load()});
+(async()=>{
+  CODE=store.get("gnw.code")||"";ADMIN=sstore.get("gnw.admin")||"";
+  render();
+  if(!configured||!CODE)return;
+  await restoreMe();await load();
+  if(ADMIN){try{await loadAdmin()}catch(e){}render()}
+})();
+}
+</script></body></html>
